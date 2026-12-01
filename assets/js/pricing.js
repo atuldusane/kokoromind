@@ -78,7 +78,11 @@
     document.querySelectorAll('a[href*="superprofile.bio"]').forEach((a) => {
       const box = a.closest('[id^="pack-"]');
       const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 199: 's', 299: 'e', 799: 'f' }[a.dataset.course];
-      if (key) a.href = (LINKS[region] && LINKS[region][key]) || DEFAULT_LINK[key];
+      if (key) {
+        a.href = (LINKS[region] && LINKS[region][key]) || DEFAULT_LINK[key];
+        a.dataset.value = P[key]; // read by analytics.js
+        a.dataset.currency = P.cur;
+      }
     });
     document.querySelectorAll('.fx-note').forEach((el) => { el.hidden = P.cur === 'INR'; });
     document.documentElement.dataset.region = region;

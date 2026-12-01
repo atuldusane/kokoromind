@@ -55,6 +55,7 @@
       // Google Forms does not allow reading the reply, so a sent request counts as delivered
       await fetch(FORM.action, { method: 'POST', mode: 'no-cors', body: data });
       form.hidden = true;
+      try { if (window.fbq) window.fbq('trackCustom', 'Feedback', { reason: reason.value }); } catch (err) { /* blocked */ }
       status.innerHTML = '<b>Thank you!</b> We read every message.';
       status.hidden = false;
       status.focus();
