@@ -353,7 +353,6 @@ h1{letter-spacing:-.028em;line-height:.98}
 /* crops and fit */
 .quote,.club{overflow:clip}
 .gallery li[data-k="nature paint"] img{object-fit:contain}
-.course .p2 img:first-child{object-fit:contain;padding:8px}
 @media(min-width:1001px){
   .hero-copy{width:min(540px,45%)}
   h1{font-size:clamp(2.3rem,1.2rem + 2.2vw,3.3rem)}
