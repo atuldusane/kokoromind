@@ -8,7 +8,7 @@
  */
 (() => {
   const PRICES = {
-    in: { label: 'India', cur: 'INR', s: 199, e: 299, f: 799, was: { s: 299, e: 499, f: 1500 } },
+    in: { label: 'India', cur: 'INR', s: 99, e: 179, f: 499, was: { s: 299, e: 499, f: 1499 } },
     us: { label: 'United States & Americas', cur: 'USD', s: 6.99, e: 10.99, f: 23.99 },
     ca: { label: 'Canada', cur: 'CAD', s: 9.99, e: 14.99, f: 32.99 },
     eu: { label: 'Europe', cur: 'EUR', s: 5.99, e: 8.99, f: 18.99 },
@@ -77,7 +77,7 @@
     });
     document.querySelectorAll('a[href*="superprofile.bio"]').forEach((a) => {
       const box = a.closest('[id^="pack-"]');
-      const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 199: 's', 299: 'e', 799: 'f' }[a.dataset.course];
+      const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 99: 's', 179: 'e', 499: 'f' }[a.dataset.course];
       if (key) {
         a.href = (LINKS[region] && LINKS[region][key]) || DEFAULT_LINK[key];
         a.dataset.value = P[key]; // read by analytics.js
