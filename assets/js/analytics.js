@@ -1,7 +1,7 @@
 /*
  * Meta Pixel events. The base pixel (PageView) is in each page's <head>;
  * this file adds the actions that matter for ads:
- *   InitiateCheckout  a "buy" link to SuperProfile is clicked (with price)
+ *   InitiateCheckout  a "buy" link to Checkout is clicked (with price)
  *   ViewContent       the sample lesson is opened, or the packs are seen
  *   Contact           a WhatsApp, Instagram or email link is clicked
  *   Feedback          (custom) the feedback form is sent, see feedback.js
@@ -15,7 +15,7 @@
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     const href = a.href;
-    if (href.includes('superprofile.bio')) {
+    if (href.includes('/checkout/')) {
       const box = a.closest('[id^="pack-"]');
       const data = { content_name: (box && PACK[box.id]) || a.dataset.pack || 'Course', content_type: 'product' };
       if (a.dataset.value) { data.value = +a.dataset.value; data.currency = a.dataset.currency; }

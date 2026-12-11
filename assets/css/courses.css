@@ -541,3 +541,8 @@ html{scroll-padding-top:124px}
 .yt-play:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
 @media(hover:hover){.yt-play:hover .yt-btn{transform:scale(1.08);background:var(--pink-deep)}}
 @media(max-width:760px){.yt{border-radius:16px}.yt-btn{width:60px;height:60px}.yt-btn svg{width:30px;height:30px}}
+
+/* Header login link (always visible on mobile & desktop) */
+.top-login{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:var(--r-pill);text-decoration:none;font-weight:700;white-space:nowrap;transition:border-color .15s var(--ease),background .15s var(--ease)}
+.top-login:hover{border-color:var(--ink);background:var(--mist)}
+@media(max-width:420px){.top .wrap{gap:var(--s2)}.top-login{padding:6px 12px;font-size:.95rem}.top .btn{padding:8px 14px;font-size:.95rem}}

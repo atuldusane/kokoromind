@@ -8,26 +8,19 @@
  */
 (() => {
   const PRICES = {
-    in: { label: 'India', cur: 'INR', s: 199, e: 299, f: 799, was: { s: 299, e: 499, f: 1500 } },
-    us: { label: 'United States & Americas', cur: 'USD', s: 6.99, e: 10.99, f: 23.99 },
-    ca: { label: 'Canada', cur: 'CAD', s: 9.99, e: 14.99, f: 32.99 },
-    eu: { label: 'Europe', cur: 'EUR', s: 5.99, e: 8.99, f: 18.99 },
-    gb: { label: 'United Kingdom', cur: 'GBP', s: 4.99, e: 7.99, f: 16.49 },
-    au: { label: 'Australia & New Zealand', cur: 'AUD', s: 10.99, e: 16.99, f: 34.99 },
-    ae: { label: 'UAE & Gulf', cur: 'AED', s: 17, e: 26, f: 65 },
-    sa: { label: 'Saudi Arabia', cur: 'SAR', s: 18, e: 27, f: 67 },
-    sg: { label: 'Singapore', cur: 'SGD', s: 6.5, e: 9.9, f: 24 },
-    as: { label: 'Rest of Asia', cur: 'INR', s: 399, e: 599, f: 1499 },
-    za: { label: 'Africa', cur: 'ZAR', s: 65, e: 99, f: 240 },
+    in: { label: 'India', cur: 'INR', s: 99, e: 179, f: 499, was: { s: 299, e: 499, f: 1500 } },
+    us: { label: 'United States & Americas', cur: 'USD', s: 3.99, e: 6.99, f: 15.99 },
+    ca: { label: 'Canada', cur: 'CAD', s: 5.49, e: 9.49, f: 21.99 },
+    eu: { label: 'Europe', cur: 'EUR', s: 3.49, e: 5.99, f: 12.99 },
+    gb: { label: 'United Kingdom', cur: 'GBP', s: 2.99, e: 4.99, f: 10.99 },
+    au: { label: 'Australia & New Zealand', cur: 'AUD', s: 5.99, e: 10.99, f: 22.99 },
+    ae: { label: 'UAE & Gulf', cur: 'AED', s: 9, e: 17, f: 43 },
+    sa: { label: 'Saudi Arabia', cur: 'SAR', s: 10, e: 17, f: 44 },
+    sg: { label: 'Singapore', cur: 'SGD', s: 3.5, e: 6.5, f: 16 },
+    as: { label: 'Rest of Asia', cur: 'INR', s: 209, e: 379, f: 979 },
+    za: { label: 'Africa', cur: 'ZAR', s: 35, e: 62, f: 159 },
   };
-  const DEFAULT_LINK = {
-    s: 'https://superprofile.bio/course/kokoromind-course-1-starter',
-    e: 'https://superprofile.bio/course/kokoromind-course-1-explorer',
-    f: 'https://superprofile.bio/course/kokoromind-course-1-full',
-  };
-  const LINKS = {
-    // Example: us: { s: 'https://superprofile.bio/...', e: '...', f: '...' },
-  };
+  const CHECKOUT_SLUG = { s: 'starter', e: 'explorer', f: 'full' };
 
   const SIGN = { INR: '₹', USD: '$', CAD: 'C$', EUR: '€', GBP: '£', AUD: 'A$', SGD: 'S$', ZAR: 'R' };
   const CANADA = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Glace_Bay|Goose_Bay|Whitehorse|Yellowknife|Iqaluit|Dawson_Creek|Dawson|Fort_Nelson|Cambridge_Bay|Rankin_Inlet|Resolute|Inuvik|Swift_Current|Atikokan|Creston|Nipigon|Thunder_Bay|Rainy_River|Pangnirtung|Blanc-Sablon)$|^Canada\//;
@@ -75,11 +68,11 @@
     document.querySelectorAll('.bar[data-p]').forEach((el) => {
       el.style.setProperty('--w', `${((per[el.dataset.p] / top) * 100).toFixed(1)}%`);
     });
-    document.querySelectorAll('a[href*="superprofile.bio"]').forEach((a) => {
+    document.querySelectorAll('a[data-pack], a[href*="/checkout/"]').forEach((a) => {
       const box = a.closest('[id^="pack-"]');
-      const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 199: 's', 299: 'e', 799: 'f' }[a.dataset.course];
+      const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 99: 's', 179: 'e', 499: 'f' }[a.dataset.course];
       if (key) {
-        a.href = (LINKS[region] && LINKS[region][key]) || DEFAULT_LINK[key];
+        a.href = `/checkout/?pack=${CHECKOUT_SLUG[key]}`;
         a.dataset.value = P[key]; // read by analytics.js
         a.dataset.currency = P.cur;
       }
