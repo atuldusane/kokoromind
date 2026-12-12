@@ -24,6 +24,13 @@ import {
   normalizePhone,
 } from './lib/fulfillment.js';
 import { sendPasswordResetEmail, sendPurchaseEmail } from './lib/email.js';
+import {
+  formatMoney,
+  getPackPriceForRegion,
+  isInternationalCheckoutEnabled,
+  resolveRegionCatalog,
+} from './lib/pricing.js';
+import { isWhatsAppConfigured, sendPurchaseWhatsApp } from './lib/whatsapp.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -118,6 +125,8 @@ async function handleHealth(env) {
         !isPlaceholderSecret(env.RAZORPAY_KEY_SECRET),
       webhook_configured: !isPlaceholderSecret(env.RAZORPAY_WEBHOOK_SECRET),
       resend_configured: !isPlaceholderSecret(env.RESEND_API_KEY),
+      whatsapp_configured: isWhatsAppConfigured(env),
+      international_checkout_enabled: isInternationalCheckoutEnabled(env),
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
@@ -125,23 +134,36 @@ async function handleHealth(env) {
   }
 }
 
-async function handleGetPacks(env) {
+async function handleGetPacks(request, env) {
+  const url = new URL(request.url);
+  const { region, intlEnabled, entry } = resolveRegionCatalog(env, url.searchParams.get('region'));
   const { results } = await env.DB.prepare(
     'SELECT id, title, price_inr_paise, was_inr_paise, workshop_count, access_months FROM packs ORDER BY sort_order ASC'
   ).all();
 
   return json({
     ok: true,
-    currency: 'INR',
-    packs: results.map((p) => ({
-      id: p.id,
-      title: p.title,
-      price_inr: p.price_inr_paise / 100,
-      price_inr_paise: p.price_inr_paise,
-      was_inr: p.was_inr_paise / 100,
-      workshop_count: p.workshop_count,
-      access_months: p.access_months,
-    })),
+    region,
+    currency: entry.cur,
+    currency_sign: entry.sign,
+    international_checkout_enabled: intlEnabled,
+    packs: results.map((p) => {
+      const priced = getPackPriceForRegion(env, p.id, region);
+      return {
+        id: p.id,
+        title: p.title,
+        price: priced ? priced.amount_major : p.price_inr_paise / 100,
+        price_minor: priced ? priced.amount_minor : p.price_inr_paise,
+        was_price: priced?.was_major ?? null,
+        currency: priced ? priced.currency : 'INR',
+        sign: priced ? priced.sign : '₹',
+        price_inr: p.price_inr_paise / 100,
+        price_inr_paise: p.price_inr_paise,
+        was_inr: p.was_inr_paise / 100,
+        workshop_count: p.workshop_count,
+        access_months: p.access_months,
+      };
+    }),
   });
 }
 
@@ -174,14 +196,19 @@ async function handleCreateOrder(request, env) {
     return json({ ok: false, error: 'Selected course pack was not found.' }, 400);
   }
 
+  const regionalPrice = getPackPriceForRegion(env, pack.id, body.region);
+  const chargeAmount = regionalPrice ? regionalPrice.amount_minor : pack.price_inr_paise;
+  const chargeCurrency = regionalPrice ? regionalPrice.currency : 'INR';
+
   const orderId = crypto.randomUUID();
   const rzp = await createRazorpayOrder(env, {
-    amountPaise: pack.price_inr_paise,
-    currency: 'INR',
+    amountPaise: chargeAmount,
+    currency: chargeCurrency,
     receipt: orderId,
     notes: {
       kokoromind_order_id: orderId,
       pack_id: pack.id,
+      region: regionalPrice?.region || 'in',
       customer_email: email,
       customer_phone: phone,
     },
@@ -198,9 +225,9 @@ async function handleCreateOrder(request, env) {
     `INSERT INTO orders (
       id, pack_id, razorpay_order_id, amount_paise, currency,
       status, customer_name, customer_email, customer_phone
-    ) VALUES (?, ?, ?, ?, 'INR', 'created', ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, 'created', ?, ?, ?)`
   )
-    .bind(orderId, pack.id, rzp.order.id, pack.price_inr_paise, name, email, phone)
+    .bind(orderId, pack.id, rzp.order.id, chargeAmount, chargeCurrency, name, email, phone)
     .run();
 
   return json({
@@ -209,8 +236,9 @@ async function handleCreateOrder(request, env) {
     order: {
       id: orderId,
       razorpay_order_id: rzp.order.id,
-      amount_paise: pack.price_inr_paise,
-      currency: 'INR',
+      amount_paise: chargeAmount,
+      currency: chargeCurrency,
+      region: regionalPrice?.region || 'in',
       pack_id: pack.id,
       pack_title: pack.title,
     },
@@ -263,15 +291,20 @@ async function handleVerifyCheckout(request, env) {
       .first());
 
   let emailResult = { status: 'skipped' };
+  let whatsappResult = { status: 'skipped' };
   if (!fulfillment.alreadyFulfilled && fulfillment.user && fulfillment.setupToken) {
-    emailResult = await sendPurchaseEmail(env, {
+    const notifyCtx = {
       user: fulfillment.user,
       pack,
       orderRow,
       token: fulfillment.setupToken,
       purpose: fulfillment.purpose,
       requestUrl: request.url,
-    });
+    };
+    [emailResult, whatsappResult] = await Promise.all([
+      sendPurchaseEmail(env, notifyCtx),
+      sendPurchaseWhatsApp(env, notifyCtx),
+    ]);
   }
 
   const session = await createSession(env, fulfillment.userId, request);
@@ -295,6 +328,7 @@ async function handleVerifyCheckout(request, env) {
       needs_password_setup: !fulfillment.user?.password_hash,
       setup_url: setupUrl,
       email_status: emailResult.status,
+      whatsapp_status: whatsappResult.status,
       redirect_url: '/dashboard/',
     },
     200,
@@ -376,14 +410,18 @@ async function handleRazorpayWebhook(request, env) {
   });
 
   if (!fulfillment.alreadyFulfilled && fulfillment.user && fulfillment.setupToken) {
-    await sendPurchaseEmail(env, {
+    const notifyCtx = {
       user: fulfillment.user,
       pack: fulfillment.pack,
       orderRow,
       token: fulfillment.setupToken,
       purpose: fulfillment.purpose,
       requestUrl: request.url,
-    });
+    };
+    await Promise.all([
+      sendPurchaseEmail(env, notifyCtx),
+      sendPurchaseWhatsApp(env, notifyCtx),
+    ]);
   }
 
   return json({
@@ -798,6 +836,7 @@ async function handleDashboard(request, env) {
       is_upgrade: Boolean(o.upgrade_from_pack_id),
       razorpay_order_id: o.razorpay_order_id,
       amount_inr: o.amount_paise / 100,
+      amount_formatted: formatMoney(o.amount_paise, o.currency || 'INR'),
       currency: o.currency,
       status: o.status,
       paid_at: o.paid_at || o.created_at,
@@ -971,7 +1010,7 @@ export default {
         return handleHealth(env);
       }
       if (request.method === 'GET' && url.pathname === '/api/packs') {
-        return handleGetPacks(env);
+        return handleGetPacks(request, env);
       }
       if (request.method === 'POST' && url.pathname === '/api/checkout/create-order') {
         return handleCreateOrder(request, env);

@@ -259,7 +259,7 @@
               <strong>${esc(o.pack_title)}${o.is_upgrade ? ' (Upgrade)' : ''}</strong>
               <div class="order-meta">${esc(formatDate(o.paid_at))} · Order ${esc(o.razorpay_order_id)} · ${esc(o.status.toUpperCase())}</div>
             </div>
-            <div class="order-amt"><span class="rs">₹</span>${o.amount_inr}</div>
+            <div class="order-amt">${esc(o.amount_formatted || `₹${o.amount_inr}`)}</div>
           </div>`
         )
         .join('');

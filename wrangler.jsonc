@@ -27,6 +27,9 @@
   "vars": {
     "APP_ORIGIN": "http://localhost:8787",
     "MAX_CONCURRENT_SESSIONS": "2",
-    "WHATSAPP_COMMUNITY_INVITE_URL": ""
+    "ENABLE_INTERNATIONAL_CHECKOUT": "false",
+    "WHATSAPP_COMMUNITY_INVITE_URL": "",
+    "WA_TEMPLATE_LANG": "en",
+    "WA_INCLUDE_COMMUNITY_PARAM": "false"
   }
 }

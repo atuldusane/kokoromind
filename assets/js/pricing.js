@@ -72,7 +72,9 @@
       const box = a.closest('[id^="pack-"]');
       const key = box ? { 'pack-2': 's', 'pack-4': 'e', 'pack-12': 'f' }[box.id] : { 99: 's', 179: 'e', 499: 'f' }[a.dataset.course];
       if (key) {
-        a.href = `/checkout/?pack=${CHECKOUT_SLUG[key]}`;
+        a.href = region && region !== 'in'
+          ? `/checkout/?pack=${CHECKOUT_SLUG[key]}&region=${encodeURIComponent(region)}`
+          : `/checkout/?pack=${CHECKOUT_SLUG[key]}`;
         a.dataset.value = P[key]; // read by analytics.js
         a.dataset.currency = P.cur;
       }

@@ -51,6 +51,23 @@
 
   const params = new URLSearchParams(location.search);
   let activePackId = PACKS[params.get('pack')] ? params.get('pack') : 'starter';
+  let activeRegion = (params.get('region') || '').toLowerCase();
+  if (!activeRegion) {
+    try { activeRegion = localStorage.getItem('kokoro-region') || 'in'; } catch { activeRegion = 'in'; }
+  }
+  let activeCurrency = 'INR';
+  let activeSign = '₹';
+
+  const formatAmt = (amt, sign, cur) => {
+    const whole = Number.isInteger(amt) && cur !== 'USD' && cur !== 'CAD';
+    const num = amt.toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return sign === '₹' ? `<span class="rs">₹</span>${num}` : `${sign}${num}`;
+  };
+  const formatPlainAmt = (amt, sign, cur) => {
+    const whole = Number.isInteger(amt) && cur !== 'USD' && cur !== 'CAD';
+    const num = amt.toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return `${sign}${num}`;
+  };
 
   const tabs = [...document.querySelectorAll('.pack-tab')];
   const summaryCard = document.querySelector('#order-summary');
@@ -84,26 +101,52 @@
   const setBusy = (busy, label) => {
     submitting = busy;
     payBtn.disabled = busy;
-    payBtn.textContent = label || `Proceed to pay ₹${PACKS[activePackId].priceInr}`;
+    if (label) {
+      payBtn.textContent = label;
+    } else {
+      const p = PACKS[activePackId];
+      const displayAmt = p.displayPrice ?? p.priceInr;
+      payBtn.textContent = `Proceed to pay ${formatPlainAmt(displayAmt, activeSign, activeCurrency)}`;
+    }
   };
 
   const renderPack = (packId) => {
     activePackId = PACKS[packId] ? packId : 'starter';
     const pack = PACKS[activePackId];
+    const displayAmt = pack.displayPrice ?? pack.priceInr;
 
     tabs.forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.pack === activePackId));
+      const p = PACKS[btn.dataset.pack];
+      const span = btn.querySelector('span');
+      if (p && span) {
+        const countLabel = p.id === 'starter' ? '2 workshops' : p.id === 'explorer' ? '4 workshops' : 'All 12 workshops';
+        span.innerHTML = `${countLabel} · ${formatAmt(p.displayPrice ?? p.priceInr, activeSign, activeCurrency)}`;
+      }
     });
 
     summaryCard.classList.toggle('is-full', pack.id === 'full');
     sumBadge.hidden = !pack.popular;
     sumTitle.textContent = pack.title;
-    sumAmt.innerHTML = `<span class="rs">₹</span>${pack.priceInr}`;
+    sumAmt.innerHTML = formatAmt(displayAmt, activeSign, activeCurrency);
+    const wasRow = sumWas.closest('.sum-was');
+    if (wasRow) wasRow.hidden = activeCurrency !== 'INR' || !pack.wasInr;
+    if (sumOff) sumOff.hidden = activeCurrency !== 'INR';
     sumWas.textContent = String(pack.wasInr);
     sumOff.textContent = pack.discountLabel;
-    sumTotal.innerHTML = `<span class="rs">₹</span>${pack.priceInr}`;
-    if (!payBtn.disabled) payBtn.textContent = `Proceed to pay ₹${pack.priceInr}`;
+    sumTotal.innerHTML = formatAmt(displayAmt, activeSign, activeCurrency);
+    if (!payBtn.disabled) {
+      payBtn.textContent = `Proceed to pay ${formatPlainAmt(displayAmt, activeSign, activeCurrency)}`;
+    }
     sumList.innerHTML = pack.features.map((item) => `<li>${CHECK_SVG}<span>${item}</span></li>`).join('');
+
+    const trustEl = document.querySelector('.trust-line span');
+    if (trustEl) {
+      trustEl.textContent =
+        activeCurrency === 'INR'
+          ? 'Secured by Razorpay · UPI, Cards & NetBanking (settled in INR)'
+          : `Secured by Razorpay · Cards & International Payments (${activeCurrency})`;
+    }
 
     const url = new URL(location.href);
     url.searchParams.set('pack', activePackId);
@@ -185,8 +228,8 @@
             {
               content_name: pack.title,
               content_type: 'product',
-              value: pack.priceInr,
-              currency: 'INR',
+              value: pack.displayPrice ?? pack.priceInr,
+              currency: activeCurrency,
             },
             { eventID: rzpResponse.razorpay_payment_id }
           );
@@ -195,10 +238,12 @@
 
       form.hidden = true;
       notice.classList.add('success');
-      const emailMsg =
-        data.email_status === 'sent'
-          ? `We sent your receipt, login link, and community invite to <strong>${data.user.email}</strong>.`
-          : `Your access is active for <strong>${data.user.email}</strong>.`;
+      const channels = [];
+      if (data.email_status === 'sent') channels.push('email');
+      if (data.whatsapp_status === 'sent') channels.push('WhatsApp');
+      const emailMsg = channels.length
+        ? `We sent your login details and community invite via <strong>${channels.join(' &amp; ')}</strong> to <strong>${data.user.email}</strong>.`
+        : `Your access is active for <strong>${data.user.email}</strong>.`;
       const actionHtml = data.setup_url
         ? `<div class="notice-actions"><a class="btn" href="${data.setup_url}">Set your password &amp; continue</a><a class="btn light" href="/login/">Parent login</a></div>`
         : `<div class="notice-actions"><a class="btn" href="/dashboard/">Open my courses</a><a class="btn light" href="/login/">Parent login</a></div>`;
@@ -252,13 +297,14 @@
     }
 
     const pack = PACKS[activePackId];
+    const displayAmt = pack.displayPrice ?? pack.priceInr;
     try {
       if (window.fbq) {
         window.fbq('track', 'AddPaymentInfo', {
           content_name: pack.title,
           content_type: 'product',
-          value: pack.priceInr,
-          currency: 'INR',
+          value: displayAmt,
+          currency: activeCurrency,
         });
       }
     } catch (err) { /* pixel blocked */ }
@@ -271,6 +317,7 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           pack_id: pack.id,
+          region: activeRegion,
           name,
           email,
           phone: normalizedPhone,
@@ -332,4 +379,21 @@
   });
 
   renderPack(activePackId);
+
+  // Sync authoritative currency/prices from Worker (INR-only or multi-currency when enabled)
+  fetch(`/api/packs?region=${encodeURIComponent(activeRegion)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data?.ok || !Array.isArray(data.packs)) return;
+      activeRegion = data.region || 'in';
+      activeCurrency = data.currency || 'INR';
+      activeSign = data.currency_sign || '₹';
+      data.packs.forEach((srv) => {
+        if (PACKS[srv.id]) {
+          PACKS[srv.id].displayPrice = srv.price;
+        }
+      });
+      renderPack(activePackId);
+    })
+    .catch(() => {});
 })();

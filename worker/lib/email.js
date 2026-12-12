@@ -2,6 +2,8 @@
  * Transactional emails via Resend API (send.kokoromind.in).
  */
 import { isPlaceholderSecret } from './fulfillment.js';
+import { logNotification } from './notifications.js';
+import { formatMoney } from './pricing.js';
 
 function escapeHtml(value = '') {
   return String(value)
@@ -50,19 +52,6 @@ function wrapEmailLayout({ title, intro, ctaLabel, ctaUrl, extraHtml, footerNote
   </table>
 </body>
 </html>`;
-}
-
-async function logNotification(env, { orderId = null, userId = null, channel, status, providerId = null, errorMessage = null }) {
-  try {
-    await env.DB.prepare(
-      `INSERT INTO notifications (id, order_id, user_id, channel, status, provider_id, error_message)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    )
-      .bind(crypto.randomUUID(), orderId, userId, channel, status, providerId, errorMessage)
-      .run();
-  } catch {
-    // Logging should never abort a request
-  }
 }
 
 async function sendViaResend(env, { to, subject, html, text, orderId = null, userId = null }) {
@@ -129,7 +118,7 @@ async function sendViaResend(env, { to, subject, html, text, orderId = null, use
 
 export async function sendPurchaseEmail(env, { user, pack, orderRow, token, purpose, requestUrl }) {
   const origin = getAppOrigin(env, requestUrl);
-  const amountInr = (orderRow.amount_paise / 100).toFixed(0);
+  const amountFormatted = formatMoney(orderRow.amount_paise, orderRow.currency || 'INR');
   const loginUrl = `${origin}/login/`;
   const actionUrl =
     purpose === 'setup'
@@ -157,7 +146,7 @@ export async function sendPurchaseEmail(env, { user, pack, orderRow, token, purp
     extraHtml: `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F1F7FE;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:15px;">
         <tr><td><strong>Order ID:</strong> ${escapeHtml(orderRow.razorpay_order_id)}</td></tr>
-        <tr><td><strong>Amount paid:</strong> ₹${escapeHtml(amountInr)}</td></tr>
+        <tr><td><strong>Amount paid:</strong> ${escapeHtml(amountFormatted)}</td></tr>
         <tr><td><strong>Login email:</strong> ${escapeHtml(user.email)}</td></tr>
         <tr><td><strong>Login page:</strong> <a href="${escapeHtml(loginUrl)}" style="color:#14215C;">${escapeHtml(loginUrl)}</a></td></tr>
       </table>
@@ -174,7 +163,7 @@ export async function sendPurchaseEmail(env, { user, pack, orderRow, token, purp
     '',
     `Thank you for enrolling in Kokoromind (${pack.title})!`,
     `Order ID: ${orderRow.razorpay_order_id}`,
-    `Amount paid: INR ${amountInr}`,
+    `Amount paid: ${amountFormatted}`,
     `Login email: ${user.email}`,
     '',
     `${actionLabel}: ${actionUrl}`,

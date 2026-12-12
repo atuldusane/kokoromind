@@ -1,0 +1,16 @@
+# Copy this file to .dev.vars for local Wrangler testing (never commit .dev.vars)
+RAZORPAY_KEY_ID=rzp_test_placeholder
+RAZORPAY_KEY_SECRET=rzp_test_secret_placeholder
+RAZORPAY_WEBHOOK_SECRET=whsec_test_placeholder
+RESEND_API_KEY=re_placeholder
+RESEND_FROM=Kokoromind <hello@send.kokoromind.in>
+SESSION_SECRET=replace-with-32-plus-char-random-secret
+WHATSAPP_COMMUNITY_INVITE_URL=https://chat.whatsapp.com/placeholder
+# Optional: set ENABLE_INTERNATIONAL_CHECKOUT=true once Razorpay International is active
+ENABLE_INTERNATIONAL_CHECKOUT=false
+# Optional: Meta WhatsApp Cloud API (direct Graph API, zero BSP fee)
+WA_PHONE_NUMBER_ID=placeholder
+WA_ACCESS_TOKEN=placeholder
+WA_TEMPLATE_NAME=placeholder
+WA_TEMPLATE_LANG=en
+WA_INCLUDE_COMMUNITY_PARAM=false
