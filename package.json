@@ -1,0 +1,15 @@
+{
+  "name": "kokoromind",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Kokoromind website and Cloudflare Worker portal",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "db:migrate:local": "wrangler d1 migrations apply kokoromind-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply kokoromind-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

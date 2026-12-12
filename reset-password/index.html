@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Set or Reset Password | Kokoromind</title>
+<meta name="description" content="Set your new Kokoromind parent password or request a password reset email.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/assets/app/favicon-64.png">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/tokens.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=6">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/img/logo.webp?v=2" width="420" height="366" alt="Kokoromind home"></a>
+    <div class="top-actions">
+      <a class="top-link" href="/login/">Parent login</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div class="auth-shell">
+      <a class="crumb" href="/login/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        <span>Back to login</span>
+      </a>
+      <h1 id="page-title">Reset your password</h1>
+      <p id="page-lead" class="lead">Enter the email address you used at checkout and we’ll email you a secure password link.</p>
+
+      <section class="card auth-card">
+        <form id="forgot-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="forgot-email">Email address</label>
+            <input id="forgot-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="140" placeholder="you@example.com">
+            <p class="field-error" id="err-forgot-email" hidden>Please enter a valid email address.</p>
+          </div>
+          <div class="submit-wrap">
+            <button id="forgot-btn" class="btn" type="submit">Send password link</button>
+          </div>
+        </form>
+
+        <form id="reset-form" class="form-stack" novalidate hidden>
+          <div class="field">
+            <label for="new-password">New password</label>
+            <input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+            <span class="hint">Choose at least 8 characters that are easy for you to remember.</span>
+            <p class="field-error" id="err-new-password" hidden>Password must be at least 8 characters.</p>
+          </div>
+          <div class="field">
+            <label for="confirm-password">Confirm password</label>
+            <input id="confirm-password" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Re-enter your password">
+            <p class="field-error" id="err-confirm-password" hidden>Passwords do not match.</p>
+          </div>
+          <div class="submit-wrap">
+            <button id="reset-btn" class="btn" type="submit">Save password &amp; continue</button>
+          </div>
+        </form>
+
+        <div id="reset-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/login/">Login</a>
+      <a href="/policies/#privacy">Privacy</a>
+      <a href="mailto:kokoromind.info@gmail.com">kokoromind.info@gmail.com</a>
+    </div>
+    <small>© 2026 Kokoromind. Art for Little Minds, Big Development.</small>
+  </div>
+</footer>
+
+<script src="/assets/js/reset-password.js?v=1" defer></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parent Login | Kokoromind</title>
+<meta name="description" content="Log in to access your purchased Kokoromind art and craft video workshops and printable PDF guides.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/assets/app/favicon-64.png">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/tokens.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=6">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/img/logo.webp?v=2" width="420" height="366" alt="Kokoromind home"></a>
+    <div class="top-actions">
+      <a class="top-link" href="/#courses">Browse packs</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div class="auth-shell">
+      <a class="crumb" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        <span>Back to kokoromind.in</span>
+      </a>
+      <h1>Parent login</h1>
+      <p class="lead">Sign in with the email address you used at checkout to watch your workshops and download PDFs.</p>
+
+      <div id="session-banner" class="notice" role="status" hidden></div>
+
+      <section class="card auth-card" aria-labelledby="login-title">
+        <h2 id="login-title" class="sr">Sign in form</h2>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-email">Email address</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="140" placeholder="you@example.com">
+            <p class="field-error" id="err-email" hidden>Please enter your registered email address.</p>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Enter your password">
+            <p class="field-error" id="err-password" hidden>Please enter your password.</p>
+          </div>
+
+          <div class="submit-wrap">
+            <button id="login-btn" class="btn" type="submit">Log in to my courses</button>
+          </div>
+
+          <div class="form-links">
+            <a href="/reset-password/">Forgot or set password?</a>
+            <a href="/checkout/?pack=starter">New parent? Enroll here</a>
+          </div>
+        </form>
+
+        <div id="login-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/#courses">Courses</a>
+      <a href="/policies/#refund">Refund policy</a>
+      <a href="/policies/#privacy">Privacy</a>
+      <a href="mailto:kokoromind.info@gmail.com">kokoromind.info@gmail.com</a>
+    </div>
+    <small>© 2026 Kokoromind. Art for Little Minds, Big Development.</small>
+  </div>
+</footer>
+
+<script src="/assets/js/login.js?v=1" defer></script>
+</body>
+</html>

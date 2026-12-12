@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Courses | Kokoromind</title>
+<meta name="description" content="Watch your Kokoromind craft workshops and download printable activity worksheets and parent takeaway guides.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/assets/app/favicon-64.png">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/tokens.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=6">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/img/logo.webp?v=2" width="420" height="366" alt="Kokoromind home"></a>
+    <div class="top-actions">
+      <button id="logout-btn" class="top-link" type="button" hidden>Log out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div id="dash-loading" class="card">
+      <h1>Loading your courses…</h1>
+      <p class="lead">Checking your Kokoromind account access.</p>
+    </div>
+
+    <div id="dash-app" hidden>
+      <div class="dash-top">
+        <div>
+          <p class="crumb" style="margin-bottom:4px">My Courses → Kokoromind Level 1</p>
+          <h1 id="dash-greeting">Welcome back!</h1>
+          <div id="dash-badges" class="dash-badges"></div>
+        </div>
+      </div>
+
+      <div id="dash-banners" class="dash-banners"></div>
+
+      <div id="dash-status" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <div id="dash-no-access" class="card" hidden>
+        <h2>No active pack found</h2>
+        <p class="card-sub">It looks like this email doesn’t have an active course pack yet.</p>
+        <a class="btn" href="/checkout/?pack=starter">Choose a course pack</a>
+      </div>
+
+      <div id="dash-grid" class="dash-grid" hidden>
+        <aside class="card" aria-labelledby="sessions-heading">
+          <h2 id="sessions-heading">Sessions</h2>
+          <p class="card-sub">Select a workshop to watch and download its printable guides.</p>
+          <div id="session-list" class="session-list"></div>
+        </aside>
+
+        <section class="card" aria-labelledby="active-title">
+          <p id="active-kicker" class="session-num"></p>
+          <h2 id="active-title"></h2>
+          <p id="active-summary" class="card-sub"></p>
+
+          <div id="video-wrap" class="video-frame"></div>
+
+          <h3 class="session-subhead">Downloadable resources (PDF)</h3>
+          <div id="att-grid" class="att-grid"></div>
+
+          <h3 class="session-subhead">Recommended art &amp; craft materials</h3>
+          <ul id="mat-list" class="mat-list"></ul>
+        </section>
+      </div>
+
+      <section id="orders-card" class="card orders-card" aria-labelledby="orders-title" hidden>
+        <h2 id="orders-title">Payment history</h2>
+        <div id="orders-list" class="orders-list"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/policies/#refund">Refund policy</a>
+      <a href="/policies/#privacy">Privacy</a>
+      <a href="mailto:kokoromind.info@gmail.com">kokoromind.info@gmail.com</a>
+    </div>
+    <small>© 2026 Kokoromind. Art for Little Minds, Big Development.</small>
+  </div>
+</footer>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="/assets/js/dashboard.js?v=1" defer></script>
+</body>
+</html>

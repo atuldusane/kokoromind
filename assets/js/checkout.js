@@ -72,6 +72,21 @@
   const errPhone = document.querySelector('#err-phone');
   const notice = document.querySelector('#checkout-notice');
 
+  const setNotice = (html, isError = false) => {
+    notice.classList.toggle('error', isError);
+    if (isError) notice.classList.remove('success');
+    notice.innerHTML = html;
+    notice.hidden = false;
+    notice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  let submitting = false;
+  const setBusy = (busy, label) => {
+    submitting = busy;
+    payBtn.disabled = busy;
+    payBtn.textContent = label || `Proceed to pay ₹${PACKS[activePackId].priceInr}`;
+  };
+
   const renderPack = (packId) => {
     activePackId = PACKS[packId] ? packId : 'starter';
     const pack = PACKS[activePackId];
@@ -87,7 +102,7 @@
     sumWas.textContent = String(pack.wasInr);
     sumOff.textContent = pack.discountLabel;
     sumTotal.innerHTML = `<span class="rs">₹</span>${pack.priceInr}`;
-    payBtn.textContent = `Proceed to pay ₹${pack.priceInr}`;
+    if (!payBtn.disabled) payBtn.textContent = `Proceed to pay ₹${pack.priceInr}`;
     sumList.innerHTML = pack.features.map((item) => `<li>${CHECK_SVG}<span>${item}</span></li>`).join('');
 
     const url = new URL(location.href);
@@ -97,6 +112,7 @@
 
   tabs.forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (payBtn.disabled) return;
       renderPack(btn.dataset.pack);
       notice.hidden = true;
     });
@@ -121,8 +137,89 @@
   emailInput.addEventListener('input', () => setFieldError(emailInput, errEmail, false));
   phoneInput.addEventListener('input', () => setFieldError(phoneInput, errPhone, false));
 
-  form.addEventListener('submit', (e) => {
+  const getDeviceId = () => {
+    try {
+      let id = localStorage.getItem('km_device_id');
+      if (!id) {
+        id = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2);
+        localStorage.setItem('km_device_id', id);
+      }
+      return id;
+    } catch {
+      return '';
+    }
+  };
+
+  const verifyPayment = async (rzpResponse, pack) => {
+    setBusy(true, 'Verifying payment…');
+    try {
+      const headers = { 'content-type': 'application/json' };
+      const devId = getDeviceId();
+      if (devId) headers['x-device-id'] = devId;
+
+      const res = await fetch('/api/checkout/verify', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({
+          razorpay_order_id: rzpResponse.razorpay_order_id,
+          razorpay_payment_id: rzpResponse.razorpay_payment_id,
+          razorpay_signature: rzpResponse.razorpay_signature,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setBusy(false);
+        setNotice(
+          `<h3>Payment verification failed</h3><p>${data.error || 'Please contact support with your payment ID if your account was debited.'}</p>`,
+          true
+        );
+        return;
+      }
+
+      try {
+        if (window.fbq) {
+          window.fbq(
+            'track',
+            'Purchase',
+            {
+              content_name: pack.title,
+              content_type: 'product',
+              value: pack.priceInr,
+              currency: 'INR',
+            },
+            { eventID: rzpResponse.razorpay_payment_id }
+          );
+        }
+      } catch (err) { /* pixel blocked */ }
+
+      form.hidden = true;
+      notice.classList.add('success');
+      const emailMsg =
+        data.email_status === 'sent'
+          ? `We sent your receipt, login link, and community invite to <strong>${data.user.email}</strong>.`
+          : `Your access is active for <strong>${data.user.email}</strong>.`;
+      const actionHtml = data.setup_url
+        ? `<div class="notice-actions"><a class="btn" href="${data.setup_url}">Set your password &amp; continue</a><a class="btn light" href="/login/">Parent login</a></div>`
+        : `<div class="notice-actions"><a class="btn" href="/dashboard/">Open my courses</a><a class="btn light" href="/login/">Parent login</a></div>`;
+
+      setNotice(`
+        <h3>Payment verified &amp; enrollment confirmed!</h3>
+        <p>Welcome, <strong>${data.user.name}</strong>! Your <strong>${data.pack_title}</strong> is unlocked. ${emailMsg}</p>
+        ${actionHtml}
+      `);
+    } catch (err) {
+      setBusy(false);
+      setNotice(
+        '<h3>Verification network error</h3><p>Your payment succeeded, but we could not verify immediately. Please wait a moment and check your email, or refresh.</p>',
+        true
+      );
+    }
+  };
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submitting) return;
     notice.hidden = true;
     notice.classList.remove('error');
 
@@ -155,14 +252,6 @@
     }
 
     const pack = PACKS[activePackId];
-    const payload = {
-      pack_id: pack.id,
-      amount_inr: pack.priceInr,
-      name,
-      email,
-      phone: normalizedPhone,
-    };
-
     try {
       if (window.fbq) {
         window.fbq('track', 'AddPaymentInfo', {
@@ -174,13 +263,72 @@
       }
     } catch (err) { /* pixel blocked */ }
 
-    // Step 1 preview: Step 3 will replace this block with POST /api/checkout/create-order + Razorpay modal
-    notice.innerHTML = `
-      <h3>Step 1 Checkout Ready (Local UI Verified)</h3>
-      <p>Your form details are validated. In Step 2 &amp; 3, this button will call <code>POST /api/checkout/create-order</code> and open the Razorpay payment modal.</p>
-      <pre>${JSON.stringify(payload, null, 2)}</pre>
-    `;
-    notice.hidden = false;
+    setBusy(true, 'Creating order…');
+
+    try {
+      const res = await fetch('/api/checkout/create-order', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          pack_id: pack.id,
+          name,
+          email,
+          phone: normalizedPhone,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        setBusy(false);
+        const heading =
+          data.code === 'RAZORPAY_NOT_CONFIGURED'
+            ? 'Razorpay keys needed in .dev.vars'
+            : 'Could not start checkout';
+        setNotice(`<h3>${heading}</h3><p>${data.error || 'Please try again.'}</p>`, true);
+        return;
+      }
+
+      if (typeof window.Razorpay !== 'function') {
+        setBusy(false);
+        setNotice(
+          '<h3>Razorpay checkout failed to load</h3><p>Please check your internet connection or disable script blockers and try again.</p>',
+          true
+        );
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: data.razorpay_key_id,
+        amount: data.order.amount_paise,
+        currency: data.order.currency,
+        name: 'Kokoromind',
+        description: `${data.order.pack_title} · 12 months access`,
+        order_id: data.order.razorpay_order_id,
+        prefill: data.prefill,
+        notes: { pack_id: data.order.pack_id },
+        theme: { color: '#CF1468' },
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+          },
+        },
+        handler: (response) => verifyPayment(response, pack),
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        setBusy(false);
+        const msg = resp?.error?.description || 'Payment was not completed. You can try again.';
+        setNotice(`<h3>Payment failed</h3><p>${msg}</p>`, true);
+      });
+
+      rzp.open();
+    } catch (err) {
+      setBusy(false);
+      setNotice(
+        '<h3>Connection error</h3><p>Could not reach the server. Please check your connection and try again.</p>',
+        true
+      );
+    }
   });
 
   renderPack(activePackId);
